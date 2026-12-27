@@ -77,7 +77,7 @@ struct HomeView: View {
                 FixRow(title: "Bluetooth access is off", detail: "Wristline can't reach the watch without it.", button: "Open Settings", action: openAppSettings)
             }
             if case let .failed(why) = model.link {
-                FixRow(title: "Couldn't connect", detail: why)
+                FixRow(title: "Couldn't connect", detail: why, button: "Try again") { model.retry() }
             }
             if model.isConnected {
                 if !model.ancsAllowed || model.status?.ancs == false {

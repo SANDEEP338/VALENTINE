@@ -51,6 +51,7 @@ class LinkService : Service(), WatchServer.Listener, AppleClient.Listener {
         super.onCreate()
         settings = Settings(this)
         server = WatchServer(this, main, this)
+        server.setFastAdvertising(screenOpen)
         apple = AppleClient(this, main, this)
         alarm = FindAlarm(this, main) { sendStatus() }
         val filter = IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED).apply {
@@ -85,8 +86,6 @@ class LinkService : Service(), WatchServer.Listener, AppleClient.Listener {
 
     // --- Actions from the screens and notifications ---
 
-    fun setPairingScreenOpen(open: Boolean) = server.setFastAdvertising(open)
-
     fun media(command: MediaCommand) = apple.command(command)
 
     fun act(uid: Int, positive: Boolean) {
@@ -97,8 +96,13 @@ class LinkService : Service(), WatchServer.Listener, AppleClient.Listener {
 
     fun findPhone(on: Boolean) {
         server.send(ToPhone.findPhone(on))
+        main.removeCallbacks(phoneAlertOver)
         AppState.link.update { it.copy(findingPhone = on && server.connected) }
+        if (on) main.postDelayed(phoneAlertOver, 40_000)
     }
+
+    /** The iPhone's alerts stop by themselves after about this long. */
+    private val phoneAlertOver = Runnable { AppState.link.update { it.copy(findingPhone = false) } }
 
     fun stopFind() = alarm.stop()
 
@@ -290,6 +294,13 @@ class LinkService : Service(), WatchServer.Listener, AppleClient.Listener {
         /** Non-null while the service runs. Main thread only. */
         var running: LinkService? = null
             private set
+
+        /** Remembered here because the app's screen can open before the service has started. */
+        var screenOpen = false
+            set(value) {
+                field = value
+                running?.server?.setFastAdvertising(value)
+            }
 
         fun start(context: Context) {
             if (Permissions.hasAll(context, Permissions.bluetooth)) {

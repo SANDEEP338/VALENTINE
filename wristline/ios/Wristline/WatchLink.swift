@@ -66,6 +66,11 @@ final class WatchLink: NSObject {
         connect(p)
     }
 
+    /// Tries the saved watch again after a failure.
+    func retry() {
+        if central?.state == .poweredOn { reconnectSaved() }
+    }
+
     func forget() {
         UserDefaults.standard.removeObject(forKey: Self.savedKey)
         let old = peripheral
@@ -195,12 +200,21 @@ extension WatchLink: CBPeripheralDelegate {
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         writable = service.characteristics?.first { $0.uuid == Self.toWatch }
         // The characteristic is encrypted, so the first subscription shows the pairing prompt.
-        if let c = service.characteristics?.first(where: { $0.uuid == Self.fromWatch }) { p.setNotifyValue(true, for: c) }
+        guard let c = service.characteristics?.first(where: { $0.uuid == Self.fromWatch }) else { return }
+        if c.isNotifying {
+            report(.connected) // iOS kept the connection while the app was closed
+        } else {
+            p.setNotifyValue(true, for: c)
+        }
     }
 
     func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor c: CBCharacteristic, error: Error?) {
         if error != nil || !c.isNotifying {
-            if !isPaired { central?.cancelPeripheralConnection(p) }
+            if isPaired {
+                report(.failed("The watch refused the connection. In Settings > Bluetooth, forget the watch, then forget it here and pair again."))
+            } else {
+                central?.cancelPeripheralConnection(p)
+            }
             return
         }
         UserDefaults.standard.set(p.identifier.uuidString, forKey: Self.savedKey)

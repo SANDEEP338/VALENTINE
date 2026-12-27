@@ -73,6 +73,8 @@ final class WatchModel {
 
     func connect(_ w: FoundWatch) { watch.connect(w.id) }
 
+    func retry() { watch.retry() }
+
     func forget() {
         watch.forget()
         isPaired = false

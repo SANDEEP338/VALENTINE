@@ -44,12 +44,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // The service may still be starting; its first advertisement picks this up.
-        window.decorView.post { LinkService.running?.setPairingScreenOpen(true) }
+        LinkService.screenOpen = true
     }
 
     override fun onStop() {
-        LinkService.running?.setPairingScreenOpen(false)
+        LinkService.screenOpen = false
         super.onStop()
     }
 
@@ -70,7 +69,6 @@ class MainActivity : ComponentActivity() {
             asked++
             if (LinkService.running == null) {
                 LinkService.start(this)
-                window.decorView.postDelayed({ LinkService.running?.setPairingScreenOpen(true) }, 500)
             } else {
                 LinkService.running?.permissionsChanged()
             }
