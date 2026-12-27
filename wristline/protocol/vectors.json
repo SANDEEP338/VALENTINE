@@ -1,0 +1,6 @@
+{
+  "frames": [
+    {"mtuPayload": 20, "message": "{\"t\":\"find\",\"on\":true}", "frames": ["807b2274223a2266696e64222c226f6e223a7472", "4175657d"]},
+    {"mtuPayload": 64, "message": "{\"t\":\"status.get\"}", "frames": ["c07b2274223a227374617475732e676574227d"]}
+  ]
+}
