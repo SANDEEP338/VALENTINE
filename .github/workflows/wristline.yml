@@ -47,9 +47,21 @@ jobs:
           mkdir -p shots
           for tab in pairing watch notifications health; do
             SIMCTL_CHILD_WRISTLINE_TAB=$tab xcrun simctl launch --terminate-running-process "$id" app.wristline.ios -demo
-            sleep 20
-            xcrun simctl io "$id" screenshot "shots/$tab.png"
+            # A blank screen compresses to a tiny file. Wait for content, and explain it if none comes.
+            for try in $(seq 40); do
+              sleep 3
+              xcrun simctl io "$id" screenshot "shots/$tab.png" 2>/dev/null
+              size=$(stat -f %z "shots/$tab.png")
+              [ "$size" -gt 45000 ] && break
+            done
+            echo "$tab: $size bytes after $try tries, load $(sysctl -n vm.loadavg)"
+            if [ "$size" -le 45000 ]; then
+              sample Wristline 3 -mayDie | head -120
+              failed=1
+            fi
             xcrun simctl spawn "$id" launchctl list | grep -q app.wristline.ios
           done
+          [ -z "$failed" ]
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: Wristline-iphone-screenshots, path: wristline/ios/shots }
