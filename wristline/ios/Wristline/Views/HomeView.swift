@@ -36,6 +36,7 @@ struct HomeView: View {
                 }
             }
             .navigationTitle(model.info?.displayName ?? "Your watch")
+            .navigationBarTitleDisplayMode(.inline)
             .refreshable { model.refresh() }
             .confirmationDialog("Forget this watch?", isPresented: $confirmForget, titleVisibility: .visible) {
                 Button("Forget", role: .destructive) { model.forget() }

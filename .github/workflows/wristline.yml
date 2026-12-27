@@ -47,7 +47,7 @@ jobs:
           mkdir -p shots
           for tab in pairing watch notifications health; do
             SIMCTL_CHILD_WRISTLINE_TAB=$tab xcrun simctl launch --terminate-running-process "$id" app.wristline.ios -demo
-            sleep 6
+            sleep 20
             xcrun simctl io "$id" screenshot "shots/$tab.png"
             xcrun simctl spawn "$id" launchctl list | grep -q app.wristline.ios
           done
